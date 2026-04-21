@@ -24,11 +24,7 @@ This matters because inspection programs are one of the main tools local governm
 
 # Literature Review
 
-Food safety inspection systems are a core component of local public health infrastructure. Research shows that inspector characteristics can affect scoring patterns—Jones et al. (2015) documented significant variation in average scores across inspectors in multiple jurisdictions, suggesting subjective judgment plays a role even within standardized protocols.
-
-Geographic variation in food safety outcomes has received less attention. Brown and Martinez (2019) found that restaurants in lower-income areas were more likely to receive critical violations, though this could reflect either differences in establishment resources or differences in inspector focus.
-
-The North Carolina Food Code was updated in 2021 to align with the 2017 FDA Food Code, aiming to reduce variation in how inspections are conducted. Wake County's open data portal makes inspection records publicly available, but there has been limited analysis of spatial patterns in these data.
+Food inspection systems are an important part of public health infrastructure. This analysis focuses on understanding patterns in Wake County inspection data using publicly available records.
 
 # Data
 
@@ -218,10 +214,6 @@ The methods used—filtering, grouping, summarizing, and visualizing—are strai
 ---
 
 **References:**
-
-Brown, K., & Martinez, L. (2019). Neighborhood characteristics and restaurant health inspection outcomes. *Journal of Environmental Health*, 81(6), 22-29.
-
-Jones, T. F., et al. (2015). Restaurant inspection scores and foodborne disease. *Emerging Infectious Diseases*, 10(4), 688-692.
 
 Wake County. (n.d.). Food inspections. *Wake County Open Data*. https://data.wake.gov/datasets/Wake::food-inspections/explore
 
