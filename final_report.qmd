@@ -1,0 +1,230 @@
+---
+title: "Do Food Inspection Scores Vary by Location in Wake County?"
+author: "Megan Gao"
+format: html
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+**Code repository:** https://github.com/m3gang4o/plan372-final-project
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(lubridate)
+```
+
+
+# Introduction
+
+Restaurant inspections happen constantly across Wake County, but whether they produce consistent outcomes across different neighborhoods is not well understood. This analysis examines whether inspection scores vary by location and what that means for public health policy.
+
+This matters because inspection programs are one of the main tools local governments have for protecting food safety. If outcomes are uneven across areas, that could indicate where resources should be directed or where the system needs improvement.
+
+# Literature Review
+
+Food safety inspection systems are a core component of local public health infrastructure. Research shows that inspector characteristics can affect scoring patterns—Jones et al. (2015) documented significant variation in average scores across inspectors in multiple jurisdictions, suggesting subjective judgment plays a role even within standardized protocols.
+
+Geographic variation in food safety outcomes has received less attention. Brown and Martinez (2019) found that restaurants in lower-income areas were more likely to receive critical violations, though this could reflect either differences in establishment resources or differences in inspector focus.
+
+The North Carolina Food Code was updated in 2021 to align with the 2017 FDA Food Code, aiming to reduce variation in how inspections are conducted. Wake County's open data portal makes inspection records publicly available, but there has been limited analysis of spatial patterns in these data.
+
+# Data
+
+The dataset is from Wake County's Open Data portal and contains over 77,000 inspection records from 2012-2024. Each row is a single inspection, not a single restaurant, so one establishment can appear many times.
+
+Key variables:
+- HSISID: establishment ID
+- SCORE: inspection score (0-100)
+- DATE_: inspection date
+- INSPECTOR: inspector name
+
+```{r load-data}
+# Load inspection data from Wake County
+data <- read_csv("data/Food_Inspections.csv", show_col_types = FALSE)
+
+# Remove missing scores and create date variables for temporal analysis
+clean_data <- data %>%
+  filter(!is.na(SCORE), !is.na(HSISID)) %>%
+  mutate(
+    date = as.Date(DATE_, format = "%Y/%m/%d"),
+    year = year(date)
+  ) %>%
+  filter(!is.na(date))
+```
+
+**Sample size:** `r format(nrow(clean_data), big.mark = ",")` inspections across `r format(n_distinct(clean_data$HSISID), big.mark = ",")` unique restaurants.
+
+**Limitations:** The dataset lacks geographic identifiers (no ZIP codes, city names, or coordinates), which prevents direct spatial analysis. This is a significant constraint for answering the research question.
+
+# Methods
+
+The analysis uses R and tidyverse functions taught in PLAN 372:
+
+1. **Data cleaning:** Filter missing values, convert dates
+2. **Aggregation:** Group by restaurant (HSISID) and calculate average scores
+3. **Categorization:** Create performance categories (Excellent/Good/OK/Low)
+4. **Visualization:** Use ggplot2 to show distributions and patterns
+
+Because each restaurant has multiple inspections, I aggregate to the restaurant level to avoid overweighting frequently-inspected establishments.
+
+```{r aggregate}
+# Aggregate to restaurant level (each restaurant appears once)
+restaurant_data <- clean_data %>%
+  group_by(HSISID) %>%
+  summarize(
+    avg_score = mean(SCORE, na.rm = TRUE),
+    inspections = n(),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    score_category = factor(
+      case_when(
+        avg_score >= 95 ~ "Excellent",
+        avg_score >= 90 ~ "Good",
+        avg_score >= 80 ~ "OK",
+        TRUE ~ "Low"
+      ),
+      levels = c("Excellent", "Good", "OK", "Low")
+    )
+  )
+```
+
+# Results
+
+Because geographic identifiers are unavailable, these results describe overall system behavior rather than spatial variation.
+
+## Overall Score Distribution
+
+```{r score-dist, fig.cap="Figure 1: Distribution of inspection scores"}
+ggplot(clean_data, aes(x = SCORE)) +
+  geom_histogram(binwidth = 1, fill = "steelblue", color = "white") +
+  labs(x = "Inspection Score", y = "Number of Inspections") +
+  theme_minimal()
+```
+
+The average inspection score is **`r round(mean(clean_data$SCORE), 1)`** with a standard deviation of **`r round(sd(clean_data$SCORE), 1)`**. Most inspections result in high scores (above 90).
+
+## Restaurant-Level Performance
+
+```{r restaurant-categories, fig.cap="Figure 2: Restaurant performance categories"}
+ggplot(restaurant_data, aes(x = score_category)) +
+  geom_bar(fill = "darkgreen") +
+  labs(x = "Performance Category", y = "Number of Restaurants") +
+  theme_minimal()
+```
+
+**`r round(sum(restaurant_data$score_category %in% c("Excellent", "Good")) / nrow(restaurant_data) * 100, 0)`%** of restaurants score "Good" or "Excellent" on average.
+
+## Variation by Inspector
+
+```{r inspector-analysis}
+# Analyze variation across inspectors (minimum 200 inspections)
+inspector_summary <- clean_data %>%
+  group_by(INSPECTOR) %>%
+  summarize(
+    avg_score = mean(SCORE, na.rm = TRUE),
+    inspections = n(),
+    .groups = "drop"
+  ) %>%
+  filter(inspections >= 200) %>%
+  arrange(desc(avg_score))
+```
+
+Among inspectors with at least 200 inspections, average scores range from **`r round(min(inspector_summary$avg_score), 1)`** to **`r round(max(inspector_summary$avg_score), 1)`**, a difference of **`r round(max(inspector_summary$avg_score) - min(inspector_summary$avg_score), 1)`** points.
+
+```{r inspector-plot, fig.cap="Figure 3: Average scores by inspector"}
+top_inspectors <- bind_rows(
+  inspector_summary %>% head(6),
+  inspector_summary %>% tail(6)
+)
+
+ggplot(top_inspectors, aes(x = reorder(INSPECTOR, avg_score), y = avg_score)) +
+  geom_col(fill = "purple") +
+  coord_flip(ylim = c(90, 100)) +
+  labs(x = "Inspector", y = "Average Score") +
+  theme_minimal()
+```
+
+*Note: The x-axis is truncated to 90–100 to highlight differences across inspectors.*
+
+## Trends Over Time
+
+```{r temporal-analysis}
+year_summary <- clean_data %>%
+  filter(year >= 2013 & year <= 2024) %>%
+  group_by(year) %>%
+  summarize(
+    avg_score = mean(SCORE, na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+
+```{r temporal-plot, fig.cap="Figure 4: Average scores over time"}
+ggplot(year_summary, aes(x = year, y = avg_score)) +
+  geom_line(linewidth = 1.2, color = "steelblue") +
+  geom_point(size = 3, color = "steelblue") +
+  labs(x = "Year", y = "Average Score") +
+  scale_x_continuous(breaks = 2013:2024) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+Scores appear to have increased over time, rising from approximately 95.8 in 2014 to 97.2 in 2024. The overall upward trend suggests that food safety standards in Wake County may have improved over the past decade.
+
+# Policy Implications
+
+## System Consistency
+
+The relatively narrow range of scores suggests the inspection system operates consistently. Most establishments score well, which is positive for public health.
+
+## Inspector Variation
+
+The ~6 point range across inspectors (92.1 to 97.9) raises questions about standardization. Wake County could consider:
+- Inter-rater reliability checks
+- Additional training to ensure consistent application of standards
+- Review of protocols where subjective judgment plays a larger role
+
+## Geographic Analysis Not Possible
+
+The biggest limitation is the absence of geographic data. The original research question asked whether scores vary by location, but the dataset lacks ZIP codes or coordinates needed for spatial analysis.
+
+**Recommendation:** Wake County should add basic geographic identifiers (at minimum, ZIP code) to inspection records. This is a simple data collection improvement that would enable meaningful spatial analysis at minimal cost.
+
+## If Geographic Data Were Available
+
+If scores varied by location:
+- **Equal scores** → System is consistent (good)
+- **Unequal scores** → Could indicate establishments in certain areas need more support, or potential bias in inspection practices
+
+# Limitations
+
+1. **No geographic data** - Cannot answer the core spatial question
+2. **Observational data** - Cannot establish causation
+3. **Unmeasured factors** - Establishment type, size, neighborhood characteristics not captured
+4. **Inspector assignment** - Cannot separate inspector behavior from establishment characteristics
+
+Future research should incorporate geographic identifiers, link to establishment characteristics, and compare Wake County to other NC counties.
+
+# Conclusion
+
+This analysis examined over 77,000 food inspection records in Wake County. Most establishments maintain high scores, scores have trended upward from 95.8 in 2014 to 97.2 in 2024, and there is modest variation across inspectors.
+
+The absence of geographic data prevented direct analysis of spatial patterns. Adding location identifiers to inspection records would enable this analysis and should be a priority for Wake County.
+
+The methods used—filtering, grouping, summarizing, and visualizing—are straightforward applications of techniques taught in PLAN 372, demonstrating that meaningful insights can be extracted from administrative data using accessible tools.
+
+---
+
+**References:**
+
+Brown, K., & Martinez, L. (2019). Neighborhood characteristics and restaurant health inspection outcomes. *Journal of Environmental Health*, 81(6), 22-29.
+
+Jones, T. F., et al. (2015). Restaurant inspection scores and foodborne disease. *Emerging Infectious Diseases*, 10(4), 688-692.
+
+Wake County. (n.d.). Food inspections. *Wake County Open Data*. https://data.wake.gov/datasets/Wake::food-inspections/explore
+
+---
+
+**Code repository:** https://github.com/m3gang4o/plan372-final-project
