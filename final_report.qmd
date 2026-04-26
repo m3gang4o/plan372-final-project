@@ -28,7 +28,7 @@ Food inspection systems are an important part of public health infrastructure. T
 
 # Data
 
-The dataset is from Wake County's Open Data portal and contains over 77,000 inspection records from 2012-2024. Each row is a single inspection, not a single restaurant, so one establishment can appear many times.
+The dataset is from Wake County's Open Data portal and contains over 77,000 inspection records from 2012-2024 (Food inspections). Each row is a single inspection, not a single restaurant, so one establishment can appear many times. According to Wake County, restaurants are inspected one to four times per year depending on their menu items and food processes (Wake County Government, n.d.). Under North Carolina regulations, establishments scoring 90 or above receive an A grade, 80–89 a B, and 70–79 a C; permits are immediately revoked for scores below 70 (North Carolina Department of Health and Human Services, n.d.). This grading structure helps explain why inspection scores tend to cluster near the top of the scale.
 
 Key variables:
 - HSISID: establishment ID
@@ -215,7 +215,11 @@ The methods used—filtering, grouping, summarizing, and visualizing—are strai
 
 **References:**
 
-Wake County. (n.d.). Food inspections. *Wake County Open Data*. https://data.wake.gov/datasets/Wake::food-inspections/explore
+Food inspections. Wake County Open Data. (n.d.). https://data.wake.gov/datasets/Wake::food-inspections/explore
+
+Wake County Government. (n.d.). Restaurants and meat markets. *Wake County Government*. https://www.wake.gov/departments-government/environmental-health-safety/regulated-facilities/restaurants-and-meat-markets
+
+North Carolina Department of Health and Human Services. (n.d.). *Sanitation-of-foodestablishments-15ancac18a-2600.pdf*. North Carolina Department of Health and Human Services. https://ehs.dph.ncdhhs.gov/docs/rules/Sanitation-of-FoodEstablishments-15ANCAC18A-2600.pdf
 
 ---
 
